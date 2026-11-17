@@ -53,6 +53,7 @@ import com.movchia.app.ui.theme.White
 fun KidsHomeScreen(
     viewModel: KidsHomeViewModel,
     onOpenQuiz: () -> Unit,
+    onOpenMemoryGame: () -> Unit,
     onOpenVideos: () -> Unit,
     onOpenStory: (EducationalContent?) -> Unit,
     onOpenCartoon: (EducationalContent?) -> Unit,
@@ -129,7 +130,7 @@ fun KidsHomeScreen(
                 SectionTitle("🎮 ¡A Jugar y Aprender!")
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     GameTile("Adivina la Señal", ChiaGreen, Modifier.weight(1f), onOpenQuiz)
-                    GameTile("Cruza Seguro", ChiaPink, Modifier.weight(1f), onOpenQuiz)
+                    GameTile("Parejas Viales", ChiaPink, Modifier.weight(1f), onOpenMemoryGame)
                 }
                 Spacer(Modifier.height(8.dp))
             }

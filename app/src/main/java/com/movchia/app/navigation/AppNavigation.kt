@@ -36,6 +36,8 @@ import com.movchia.app.ui.screens.forum.ForumsScreen
 import com.movchia.app.ui.screens.forum.ForumsViewModel
 import com.movchia.app.ui.screens.kids.KidsHomeScreen
 import com.movchia.app.ui.screens.kids.KidsHomeViewModel
+import com.movchia.app.ui.screens.memory_game.MemoryGameScreen
+import com.movchia.app.ui.screens.memory_game.MemoryGameViewModel
 import com.movchia.app.ui.screens.notifications.NotificationsScreen
 import com.movchia.app.ui.screens.quiz.QuizScreen
 import com.movchia.app.ui.screens.quiz.QuizViewModel
@@ -107,6 +109,7 @@ fun AppNavigation(
             KidsHomeScreen(
                 viewModel = viewModel,
                 onOpenQuiz = { navController.navigate(Screen.Quiz) },
+                onOpenMemoryGame = { navController.navigate(Screen.MemoryGame) },
                 onOpenVideos = { openList(ContentType.CARTOON, "Dibujos de Seguridad") },
                 onOpenStory = { story ->
                     if (story != null) openDetail(story.id) else openList(ContentType.STORY, "Cuentos")
@@ -192,6 +195,13 @@ fun AppNavigation(
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() },
             )
+        }
+
+        composable<Screen.MemoryGame> {
+            val viewModel: MemoryGameViewModel = viewModel(
+                factory = viewModelFactory { initializer { MemoryGameViewModel(container.pointsStore) } },
+            )
+            MemoryGameScreen(viewModel = viewModel, onBack = { navController.popBackStack() })
         }
 
         composable<Screen.Notifications> {

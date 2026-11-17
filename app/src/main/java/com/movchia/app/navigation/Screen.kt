@@ -52,6 +52,10 @@ sealed interface Screen {
     @Serializable
     data object Quiz : Screen
 
+    /** Juego de memoria "Parejas Viales" (Niños). */
+    @Serializable
+    data object MemoryGame : Screen
+
     /** Listado de sedes y puntos de atención. */
     @Serializable
     data class ServicePoints(val title: String = "Sedes y Puntos") : Screen
