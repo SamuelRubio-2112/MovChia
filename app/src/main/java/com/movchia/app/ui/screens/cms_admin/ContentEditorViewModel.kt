@@ -1,5 +1,6 @@
 package com.movchia.app.ui.screens.cms_admin
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.movchia.app.data.model.AgeGroup
@@ -7,6 +8,7 @@ import com.movchia.app.data.model.ContentType
 import com.movchia.app.data.model.EducationalContent
 import com.movchia.app.domain.usecases.GetContentByIdUseCase
 import com.movchia.app.domain.usecases.SaveContentUseCase
+import com.movchia.app.domain.usecases.UploadThumbnailUseCase
 import com.movchia.app.ui.UiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -61,6 +63,8 @@ data class ContentForm(
 data class ContentEditorState(
     val form: ContentForm = ContentForm(),
     val saving: Boolean = false,
+    /** Subiendo la miniatura elegida en el dispositivo. */
+    val uploadingThumbnail: Boolean = false,
     val error: String? = null,
 )
 
@@ -68,6 +72,7 @@ data class ContentEditorState(
 class ContentEditorViewModel(
     private val getContentById: GetContentByIdUseCase,
     private val saveContent: SaveContentUseCase,
+    private val uploadThumbnail: UploadThumbnailUseCase,
     val contentId: String,
 ) : ViewModel() {
 
@@ -102,6 +107,30 @@ class ContentEditorViewModel(
 
     fun toggleGroup(group: AgeGroup) = update { form ->
         form.copy(targetGroups = if (group in form.targetGroups) form.targetGroups - group else form.targetGroups + group)
+    }
+
+    /** Imagen elegida con el selector del sistema: se sube y su URL queda como miniatura. */
+    fun onThumbnailPicked(uri: Uri) {
+        val state = (_uiState.value as? UiState.Success)?.data ?: return
+        _uiState.value = UiState.Success(state.copy(uploadingThumbnail = true, error = null))
+        viewModelScope.launch {
+            uploadThumbnail(uri).fold(
+                onSuccess = { url ->
+                    _uiState.update { s ->
+                        if (s is UiState.Success) {
+                            UiState.Success(s.data.copy(form = s.data.form.copy(thumbnailUrl = url), uploadingThumbnail = false))
+                        } else s
+                    }
+                },
+                onFailure = { e ->
+                    _uiState.update { s ->
+                        if (s is UiState.Success) {
+                            UiState.Success(s.data.copy(uploadingThumbnail = false, error = e.message ?: "No se pudo subir la imagen."))
+                        } else s
+                    }
+                },
+            )
+        }
     }
 
     fun save(onSaved: () -> Unit) {

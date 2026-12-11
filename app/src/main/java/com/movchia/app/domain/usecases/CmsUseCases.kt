@@ -7,7 +7,9 @@ import com.movchia.app.data.model.ForumPost
 import com.movchia.app.data.model.StaffRole
 import com.movchia.app.data.repository.AuthRepository
 import com.movchia.app.data.repository.ContentRepository
+import android.net.Uri
 import com.movchia.app.data.repository.ForumRepository
+import com.movchia.app.data.repository.MediaRepository
 import com.movchia.app.data.session.StaffSession
 import com.movchia.app.data.session.StaffSessionStore
 
@@ -125,9 +127,15 @@ class SaveContentUseCase(
         private fun String.isValidUrlOrBlank(): Boolean {
             val url = trim()
             if (url.isEmpty()) return true
-            return url.startsWith("https://") || url.startsWith("http://") || url.startsWith("file:///android_asset/")
+            return url.startsWith("https://") || url.startsWith("http://") ||
+                url.startsWith("file:///android_asset/") || url.startsWith("content://")
         }
     }
+}
+
+/** Sube una miniatura elegida en el dispositivo y devuelve su URL. */
+class UploadThumbnailUseCase(private val media: MediaRepository) {
+    suspend operator fun invoke(uri: Uri): Result<String> = media.uploadThumbnail(uri)
 }
 
 class DeleteContentUseCase(private val repository: ContentRepository) {

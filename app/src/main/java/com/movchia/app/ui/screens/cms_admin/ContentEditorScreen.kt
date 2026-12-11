@@ -1,7 +1,11 @@
 package com.movchia.app.ui.screens.cms_admin
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -16,7 +20,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -29,9 +37,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import com.movchia.app.data.model.AgeGroup
 import com.movchia.app.data.model.ContentType
 import com.movchia.app.domain.usecases.SaveContentUseCase
@@ -168,11 +179,19 @@ private fun EditorForm(
             supportingText = { Text("YouTube, MP4/HLS o imagen. Para videos se recomienda YouTube (sin costo de almacenamiento).") },
             modifier = Modifier.fillMaxWidth(),
         )
+        SectionLabel("Miniatura (opcional)")
+        ThumbnailPicker(
+            url = form.thumbnailUrl,
+            uploading = state.uploadingThumbnail,
+            onPicked = viewModel::onThumbnailPicked,
+            onClear = { viewModel.update { it.copy(thumbnailUrl = "") } },
+        )
         OutlinedTextField(
             value = form.thumbnailUrl,
             onValueChange = { v -> viewModel.update { it.copy(thumbnailUrl = v) } },
-            label = { Text("Enlace de la miniatura (opcional)") },
+            label = { Text("O pega el enlace de la miniatura") },
             singleLine = true,
+            enabled = !state.uploadingThumbnail,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -206,6 +225,58 @@ private fun EditorForm(
             Switch(checked = form.published, onCheckedChange = { v -> viewModel.update { it.copy(published = v) } })
         }
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+/** Vista previa de la miniatura y botón para elegir una foto del dispositivo (selector del sistema, sin permisos). */
+@Composable
+private fun ThumbnailPicker(
+    url: String,
+    uploading: Boolean,
+    onPicked: (android.net.Uri) -> Unit,
+    onClear: () -> Unit,
+) {
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) onPicked(uri)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(
+            modifier = Modifier
+                .height(96.dp)
+                .aspectRatio(4f / 3f)
+                .clip(MaterialTheme.shapes.small),
+            contentAlignment = Alignment.Center,
+        ) {
+            Surface(color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxSize()) {}
+            when {
+                uploading -> CircularProgressIndicator()
+                url.isNotBlank() -> AsyncImage(
+                    model = url,
+                    contentDescription = "Miniatura",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                else -> androidx.compose.material3.Icon(
+                    Icons.Filled.Image,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            OutlinedButton(
+                onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                enabled = !uploading,
+            ) { Text(if (url.isBlank()) "Elegir del dispositivo" else "Cambiar imagen") }
+            if (url.isNotBlank() && !uploading) {
+                TextButton(onClick = onClear) { Text("Quitar") }
+            }
+            Text(
+                "Se reduce y comprime antes de subirla.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

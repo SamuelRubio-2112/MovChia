@@ -20,6 +20,11 @@ import com.movchia.app.data.repository.FirebaseForumRepository
 import com.movchia.app.data.repository.ForumRepository
 import com.movchia.app.data.repository.FirebaseTrafficCodeRepository
 import com.movchia.app.data.repository.TrafficCodeRepository
+import com.movchia.app.data.repository.DemoMediaRepository
+import com.movchia.app.data.repository.FirebaseMediaRepository
+import com.movchia.app.data.repository.MediaRepository
+import com.movchia.app.data.repository.SwitchingMediaRepository
+import com.movchia.app.domain.usecases.UploadThumbnailUseCase
 import com.movchia.app.data.model.StaffRole
 import com.movchia.app.data.session.StaffSessionStore
 import com.movchia.app.domain.usecases.DeleteContentUseCase
@@ -61,6 +66,7 @@ interface AppContainer {
     val contentRepository: ContentRepository
     val authRepository: AuthRepository
     val staffSession: StaffSessionStore
+    val mediaRepository: MediaRepository
     val trafficCodeRepository: TrafficCodeRepository
     val textToSpeech: TextToSpeechHelper
 
@@ -89,6 +95,7 @@ interface AppContainer {
     val getAllContents: GetAllContentsUseCase
     val saveContent: SaveContentUseCase
     val deleteContent: DeleteContentUseCase
+    val uploadThumbnail: UploadThumbnailUseCase
     val getAllForums: GetAllForumsUseCase
     val saveForum: SaveForumUseCase
     val getForumPostsForModeration: GetForumPostsForModerationUseCase
@@ -142,6 +149,12 @@ class DefaultAppContainer(
         FirebaseAuthRepository(FirebaseModule.auth, FirebaseModule.firestore)
     }
     override val staffSession = StaffSessionStore()
+    private val firebaseMedia: MediaRepository by lazy {
+        FirebaseMediaRepository(context.applicationContext, FirebaseModule.storage)
+    }
+    private val demoMedia: MediaRepository by lazy { DemoMediaRepository() }
+    override val mediaRepository: MediaRepository =
+        SwitchingMediaRepository { if (_demoMode.value) demoMedia else firebaseMedia }
     override val textToSpeech: TextToSpeechHelper by lazy { TextToSpeechHelper(context) }
 
     override val saveAgeGroup by lazy { SaveAgeGroupUseCase(ageGroupStore) }
@@ -160,6 +173,7 @@ class DefaultAppContainer(
     override val getAllContents by lazy { GetAllContentsUseCase(contentRepository) }
     override val saveContent by lazy { SaveContentUseCase(contentRepository) }
     override val deleteContent by lazy { DeleteContentUseCase(contentRepository) }
+    override val uploadThumbnail by lazy { UploadThumbnailUseCase(mediaRepository) }
     override val getAllForums by lazy { GetAllForumsUseCase(forumRepository) }
     override val saveForum by lazy { SaveForumUseCase(forumRepository) }
     override val getForumPostsForModeration by lazy { GetForumPostsForModerationUseCase(forumRepository) }

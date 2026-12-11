@@ -347,7 +347,14 @@ fun AppNavigation(
             val route = backStackEntry.toRoute<Screen.AdminContentEditor>()
             val viewModel: ContentEditorViewModel = viewModel(
                 factory = viewModelFactory {
-                    initializer { ContentEditorViewModel(container.getContentById, container.saveContent, route.id) }
+                    initializer {
+                        ContentEditorViewModel(
+                            container.getContentById,
+                            container.saveContent,
+                            container.uploadThumbnail,
+                            route.id,
+                        )
+                    }
                 },
             )
             ContentEditorScreen(
